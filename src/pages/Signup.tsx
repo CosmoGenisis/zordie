@@ -68,15 +68,15 @@ const Signup = () => {
         
         // Redirect directly to the appropriate dashboard based on role
         if (accountType === 'hr') {
-          navigate("/dashboard");
+          navigate("/company-dashboard");
         } else {
           navigate("/job-seeker-dashboard");
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Unexpected error",
-        description: error?.message || "Something went wrong. Please try again.",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
         variant: "destructive"
       });
     } finally {

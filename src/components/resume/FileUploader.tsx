@@ -1,22 +1,29 @@
 
 import React, { useCallback } from 'react';
-import { useDropzone } from 'react-dropzone';
+import { useDropzone, type FileRejection } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 
 interface FileUploaderProps {
   onUpload: (files: File[]) => void;
+  onError?: (message: string) => void;
 }
 
-export const FileUploader = ({ onUpload }: FileUploaderProps) => {
+export const FileUploader = ({ onUpload, onError }: FileUploaderProps) => {
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles?.length > 0) {
       onUpload(acceptedFiles);
     }
   }, [onUpload]);
 
+  const onDropRejected = useCallback((rejections: FileRejection[]) => {
+    const first = rejections[0]?.errors[0];
+    onError?.(first?.message ?? 'That file could not be uploaded. Use a PDF, DOC, DOCX or RTF file under 5MB.');
+  }, [onError]);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       'application/pdf': ['.pdf'],
       'application/msword': ['.doc'],

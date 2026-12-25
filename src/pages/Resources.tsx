@@ -18,59 +18,21 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 
 const Resources = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const handleButtonClick = async (actionType: string, details: any = {}) => {
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user?.id;
-
-      // For resources, we'll track both authenticated and non-authenticated views
-      // Log the user action
-      await supabase
-        .from('user_actions' as any)
-        .insert({
-          user_id: userId || '00000000-0000-0000-0000-000000000000', // Anonymous user ID if not logged in
-          action_type: actionType,
-          action_details: JSON.stringify({
-            ...details,
-            is_authenticated: !!userId,
-            timestamp: new Date().toISOString()
-          }),
-          page: 'resources'
-        });
-      
-      // Show toast notification
-      toast({
-        title: details.toast_title || "Resource accessed",
-        description: details.toast_description || "Thank you for using our resources."
-      });
-      
-      // Handle navigation based on action type
-      if (actionType === 'resource_download' && !userId) {
-        // If trying to download but not logged in
-        toast({
-          title: "Login recommended",
-          description: "Create an account to track your resources and get personalized recommendations.",
-          variant: "default"
-        });
-      } else if (actionType === 'webinar_signup' && !userId) {
-        // If trying to sign up for webinar but not logged in
-        navigate('/login');
-      }
-    } catch (error) {
-      console.error('Error logging resource action:', error);
-      toast({
-        title: "Something went wrong",
-        description: "Please try again later.",
-        variant: "destructive"
-      });
-    }
+  const handleButtonClick = (
+    actionType: string,
+    details: { toast_title?: string; toast_description?: string; [key: string]: string | undefined } = {},
+  ) => {
+    toast({
+      title: details.toast_title || 'Resource accessed',
+      description: details.toast_description || 'Sample resource content for the portfolio demo.',
+    });
+    if (actionType === 'webinar_signup') navigate('/signup');
   };
 
   return (

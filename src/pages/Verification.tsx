@@ -22,26 +22,12 @@ const Verification = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const handleButtonClick = async (actionType: string, details: any = {}) => {
-    try {
-      // Show toast notification
-      toast({
-        title: "Request received",
-        description: "We're processing your verification request."
-      });
-      
-      // Navigate based on action type
-      if (actionType === 'start_verification') {
-        navigate('/verify-profile');
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Something went wrong",
-        description: "Please try again later.",
-        variant: "destructive"
-      });
-    }
+  const handleButtonClick = (actionType: string) => {
+    toast({
+      title: "Demo verification",
+      description: "This portfolio build does not verify identity or documents.",
+    });
+    if (actionType === 'start_verification') navigate('/verify-profile');
   };
 
   return (
@@ -285,10 +271,10 @@ const Verification = () => {
             Start using our verification tools today to ensure transparent and reliable recruitment processes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button className="btn-gradient text-lg py-6 px-8" onClick={() => handleButtonClick('employer_verification', { user_type: 'employer' })}>
+            <Button className="btn-gradient text-lg py-6 px-8" onClick={() => handleButtonClick('employer_verification')}>
               For Employers
             </Button>
-            <Button variant="outline" className="text-lg py-6 px-8" onClick={() => handleButtonClick('candidate_verification', { user_type: 'candidate' })}>
+            <Button variant="outline" className="text-lg py-6 px-8" onClick={() => handleButtonClick('candidate_verification')}>
               For Candidates
             </Button>
           </div>

@@ -8,6 +8,13 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { toast } from '@/components/ui/use-toast';
 
+interface SkillScore { name: string; score: number; notes: string }
+interface FeedbackData {
+  overview: { rating: number; summary: string; recommendation: string };
+  technical: { overall: number; skills: SkillScore[] };
+  soft: { overall: number; skills: SkillScore[] };
+  cultural: { overall: number; alignment: string; notes: string; strengths: string[]; concerns: string[] };
+}
 interface FeedbackGeneratorProps {
   candidateName?: string;
   position?: string;
@@ -20,7 +27,7 @@ const FeedbackGenerator: React.FC<FeedbackGeneratorProps> = ({
   interviewDate = 'May 2, 2025'
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [feedback, setFeedback] = useState<any>(null);
+  const [feedback, setFeedback] = useState<FeedbackData | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
 
   const generateFeedback = async () => {
@@ -73,7 +80,7 @@ const FeedbackGenerator: React.FC<FeedbackGeneratorProps> = ({
       setFeedback(feedbackData);
       toast({
         title: "Feedback generated",
-        description: "AI feedback has been generated based on interview data"
+        description: "Sample feedback shown for the portfolio demo; no AI service was called."
       });
       
     } catch (error) {
@@ -103,7 +110,7 @@ const FeedbackGenerator: React.FC<FeedbackGeneratorProps> = ({
       <CardHeader>
         <CardTitle className="text-lg flex items-center">
           <Brain className="h-5 w-5 mr-2 text-zordie-600" />
-          AI Feedback Generator
+          Sample Feedback Generator
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -196,7 +203,7 @@ const FeedbackGenerator: React.FC<FeedbackGeneratorProps> = ({
                 <Separator />
                 
                 <div className="space-y-4">
-                  {feedback.technical.skills.map((skill: any, index: number) => (
+                  {feedback.technical.skills.map((skill, index) => (
                     <div key={index} className="space-y-2">
                       <div className="flex justify-between items-center">
                         <p className="text-sm font-medium">{skill.name}</p>
@@ -221,7 +228,7 @@ const FeedbackGenerator: React.FC<FeedbackGeneratorProps> = ({
                 <Separator />
                 
                 <div className="space-y-4">
-                  {feedback.soft.skills.map((skill: any, index: number) => (
+                  {feedback.soft.skills.map((skill, index) => (
                     <div key={index} className="space-y-2">
                       <div className="flex justify-between items-center">
                         <p className="text-sm font-medium">{skill.name}</p>

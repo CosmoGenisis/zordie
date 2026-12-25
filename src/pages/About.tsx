@@ -185,7 +185,7 @@ const About = () => {
 };
 
 interface ValueProps {
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
 }
@@ -237,7 +237,7 @@ const teamMembers: TeamMemberProps[] = [
 ];
 
 interface ContactCardProps {
-  Icon: React.ComponentType<any>;
+  Icon: React.ComponentType<{ className?: string }>;
   title: string;
   details: string;
 }

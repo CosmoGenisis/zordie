@@ -8,6 +8,14 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/components/ui/use-toast';
 
+interface ScoredItem { name?: string; trait?: string; value?: string; score: number; notes?: string; description?: string }
+interface AnalysisData {
+  summary: { overallScore: number; technicalScore: number; personalityScore: number; culturalScore: number; recommendation: string; keyObservations: string[] };
+  technical: { skills: Required<Pick<ScoredItem, 'name' | 'score' | 'notes'>>[]; strengths: string[]; weaknesses: string[] };
+  psychometric: { traits: Required<Pick<ScoredItem, 'trait' | 'score' | 'description'>>[]; workStyle: string; leadershipStyle: string };
+  cultural: { fit: string; alignment: number; values: Required<Pick<ScoredItem, 'value' | 'score' | 'notes'>>[]; notes: string };
+  transcript: { speaker: string; text: string }[];
+}
 interface AIInterviewAnalyzerProps {
   candidateName?: string;
   position?: string;
@@ -24,7 +32,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
   interviewId = 'INT-2345'
 }) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysis, setAnalysis] = useState<any>(null);
+  const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
   const [activeTab, setActiveTab] = useState('summary');
   
   const analyzeInterview = async () => {
@@ -101,7 +109,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
       setAnalysis(analysisData);
       toast({
         title: "Analysis complete",
-        description: "AI interview analysis has been generated"
+        description: "Sample analysis shown for the portfolio demo; no AI service was called."
       });
       
     } catch (error) {
@@ -121,7 +129,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
       <CardHeader>
         <CardTitle className="text-lg flex items-center">
           <Brain className="h-5 w-5 mr-2 text-zordie-600" />
-          AI Interview Analysis
+          Sample Interview Analysis
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -258,7 +266,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
               
               <TabsContent value="technical" className="space-y-4">
                 <div className="space-y-4">
-                  {analysis.technical.skills.map((skill: any, index: number) => (
+                  {analysis.technical.skills.map((skill, index) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between items-center">
                         <p className="text-sm font-medium">{skill.name}</p>
@@ -301,7 +309,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
               
               <TabsContent value="psychometric" className="space-y-4">
                 <div className="space-y-4">
-                  {analysis.psychometric.traits.map((trait: any, index: number) => (
+                  {analysis.psychometric.traits.map((trait, index) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between items-center">
                         <p className="text-sm font-medium">{trait.trait}</p>
@@ -343,7 +351,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
                 </div>
                 
                 <div className="space-y-4">
-                  {analysis.cultural.values.map((value: any, index: number) => (
+                  {analysis.cultural.values.map((value, index) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between items-center">
                         <p className="text-sm font-medium">{value.value}</p>
@@ -365,7 +373,7 @@ const AIInterviewAnalyzer: React.FC<AIInterviewAnalyzerProps> = ({
               
               <TabsContent value="transcript" className="space-y-4">
                 <div className="max-h-96 overflow-y-auto space-y-4">
-                  {analysis.transcript.map((entry: any, idx: number) => (
+                  {analysis.transcript.map((entry, idx) => (
                     <div key={idx} className={`flex ${entry.speaker === "Interviewer" ? "" : "justify-end"}`}>
                       <div className={`max-w-[80%] rounded-lg p-3 ${
                         entry.speaker === "Interviewer" 

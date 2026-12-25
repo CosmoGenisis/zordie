@@ -24,50 +24,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import { demoStore } from '@/lib/demo-data';
 
 const JobSeekerDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
-  const [profile, setProfile] = useState({
+  const { user } = useAuth();
+  const [profile] = useState({
     id: 'demo-user-id',
     first_name: 'Demo',
-    last_name: 'User',
+    last_name: 'Candidate',
     user_type: 'candidate',
     company_name: null,
     company_size: null,
     avatar_url: null
   });
-  const [sessions, setSessions] = useState([
-    {
-      id: '1',
-      interview_type: 'behavioral',
-      job_role: 'Product Manager',
+  const [applications] = useState(() => demoStore.getApplications());
+  const [sessions] = useState(() =>
+    demoStore.getPracticeResults().map((result) => ({
+      id: result.id,
+      interview_type: result.interviewType,
+      job_role: result.jobRole,
       industry: 'Technology',
       difficulty: 'moderate',
-      duration: 20,
-      score: 82,
-      created_at: '2023-04-15T10:30:00Z'
-    },
-    {
-      id: '2',
-      interview_type: 'technical',
-      job_role: 'Frontend Developer',
-      industry: 'Technology',
-      difficulty: 'challenging',
-      duration: 25,
-      score: 76,
-      created_at: '2023-04-17T14:00:00Z'
-    },
-    {
-      id: '3',
-      interview_type: 'leadership',
-      job_role: 'Team Lead',
-      industry: 'Finance',
-      difficulty: 'expert',
-      duration: 30,
-      score: 68,
-      created_at: '2023-04-19T11:15:00Z'
-    }
-  ]);
+      duration: 10,
+      score: result.score,
+      created_at: result.completedAt,
+    })),
+  );
   const [isLoading, setIsLoading] = useState(true);
   
   const { toast } = useToast();
@@ -93,6 +76,7 @@ const JobSeekerDashboard = () => {
   };
   
   const getFullName = () => {
+    if (user?.displayName) return user.displayName;
     if (profile?.first_name && profile?.last_name) {
       return `${profile.first_name} ${profile.last_name}`;
     } else if (profile?.first_name) {
@@ -149,7 +133,7 @@ const JobSeekerDashboard = () => {
   };
   
   const handleStartAIInterview = () => {
-    navigate('/ai-interview');
+    navigate('/practice-interview');
   };
   
   const handleOpenChatbot = () => {
@@ -535,24 +519,38 @@ const JobSeekerDashboard = () => {
                       </Button>
                     </CardHeader>
                     <CardContent>
-                      <div className="space-y-4">
-                        {/* Application items would go here */}
+                      {applications.length > 0 ? (
+                        <div className="space-y-3">
+                          {applications.map((application) => (
+                            <div key={application.id} className="flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <p className="font-medium">{application.jobTitle}</p>
+                                <p className="text-sm text-gray-500">
+                                  {application.company} · {application.resumeName} · {formatDate(application.submittedAt)}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline">{application.matchScore}% skill coverage</Badge>
+                                <Badge>{application.status}</Badge>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
                         <div className="text-center py-8">
                           <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Briefcase className="h-8 w-8 text-gray-400" />
                           </div>
                           <h3 className="font-medium text-gray-700 mb-2">No Applications Yet</h3>
                           <p className="text-gray-500 mb-4">Start applying for jobs to track your applications here.</p>
-                          <Button onClick={() => handleNavigation("/find-jobs")}>
-                            Browse Jobs
-                          </Button>
+                          <Button onClick={() => handleNavigation("/find-jobs")}>Browse Jobs</Button>
                         </div>
-                      </div>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
               )}
-              
+
               {activeTab === 'assessments' && (
                 <div className="space-y-6">
                   <Card>

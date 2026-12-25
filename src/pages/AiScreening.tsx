@@ -18,70 +18,33 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 
 const AiScreening = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const handleButtonClick = async (actionType: string, details: any = {}) => {
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user?.id;
-
-      if (userId) {
-        // Log the user action
-        await supabase
-          .from('user_actions' as any)
-          .insert({
-            user_id: userId,
-            action_type: actionType,
-            action_details: JSON.stringify(details),
-            page: 'ai_screening'
-          });
-        
-        // Show toast notification
-        toast({
-          title: "Request received",
-          description: details.description || "Your request has been processed."
-        });
-        
-        // Handle navigation based on action type
-        if (actionType === 'try_free') {
-          navigate('/signup');
-        } else if (actionType === 'watch_demo') {
-          // In a real app, this might open a modal or navigate to a demo page
-          toast({
-            title: "Demo",
-            description: "Watch demo functionality will be available soon."
-          });
-        } else if (actionType === 'plan_selected') {
-          navigate('/pricing');
-        } else if (actionType === 'free_trial') {
-          navigate(`/pricing?plan=${details.plan}`);
-        } else if (actionType === 'contact_sales') {
-          navigate('/contact-sales');
-        } else if (actionType === 'get_started') {
-          navigate('/signup');
-        }
-      } else {
-        // User is not logged in
-        toast({
-          title: "Login required",
-          description: "Please login to continue.",
-          variant: "destructive"
-        });
-        navigate('/login');
-      }
-    } catch (error) {
-      console.error('Error logging action:', error);
-      toast({
-        title: "Something went wrong",
-        description: "Please try again later.",
-        variant: "destructive"
-      });
+  const handleButtonClick = (
+    actionType: string,
+    details: { description?: string; plan?: string; [key: string]: string | undefined } = {},
+  ) => {
+    if (actionType === 'watch_demo') {
+      navigate('/company-dashboard');
+      return;
     }
+    if (actionType === 'plan_selected' || actionType === 'free_trial') {
+      navigate(details.plan ? `/pricing?plan=${encodeURIComponent(details.plan)}` : '/pricing');
+      return;
+    }
+    if (actionType === 'contact_sales') {
+      navigate('/contact');
+      return;
+    }
+    toast({
+      title: 'Demo screening flow',
+      description: details.description || 'Review demo applications from the company dashboard.',
+    });
+    navigate('/company-dashboard');
   };
 
   return (

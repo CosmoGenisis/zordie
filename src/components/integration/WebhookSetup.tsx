@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/switch";
 import { Copy, Key, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 
 // Removed useAuth import
 
@@ -38,11 +37,7 @@ const WebhookSetup = () => {
   // Dummy user ID for demo purposes
   const demoUserId = "demo-user-id";
 
-  useEffect(() => {
-    fetchWebhooks();
-  }, []);
-
-  const fetchWebhooks = async () => {
+  const fetchWebhooks = useCallback(async () => {
     setIsLoading(true);
     try {
       // In a real app, this would fetch from the database
@@ -80,8 +75,12 @@ const WebhookSetup = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-  
+  }, [toast]);
+
+  useEffect(() => {
+    void fetchWebhooks();
+  }, [fetchWebhooks]);
+
   const createWebhook = async () => {
     if (!webhookName || !webhookUrl || selectedEvents.length === 0) {
       toast({

@@ -10,7 +10,8 @@ const ThreeDScene: React.FC<ThreeDSceneProps> = ({ className }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
     
     // Scene setup
     const scene = new THREE.Scene();
@@ -136,8 +137,8 @@ const ThreeDScene: React.FC<ThreeDSceneProps> = ({ className }) => {
     
     // Cleanup
     return () => {
-      if (containerRef.current) {
-        containerRef.current.removeChild(renderer.domElement);
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
       }
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', onMouseMove);

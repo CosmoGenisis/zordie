@@ -17,98 +17,85 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import ResumeUploader from '@/components/resume/ResumeUploader';
+import { calculateMatchScore, demoStore } from '@/lib/demo-data';
 
-// Job details mock data (in a real app, this would be fetched from a database)
-const jobData = {
-  id: '1',
-  title: 'Senior Frontend Developer',
-  company: 'TechCorp Inc.',
-  location: 'San Francisco, CA (Remote)',
-  salary: '$120,000 - $150,000',
-  type: 'Full-time',
-  posted: '2 days ago',
-  deadline: 'June 15, 2025',
-  description: `We are seeking an experienced Frontend Developer to join our growing team. You will be responsible for building and maintaining user interfaces for our web applications.
-  
-  The ideal candidate has extensive experience with React, TypeScript, and modern frontend frameworks.
-  
-  Responsibilities:
-  - Develop and maintain responsive web applications
-  - Collaborate with designers to implement UI/UX designs
-  - Work with backend developers to integrate frontend with APIs
-  - Optimize applications for maximum performance
-  
-  Requirements:
-  - 5+ years of experience with frontend development
-  - Strong proficiency in React, TypeScript, and HTML/CSS
-  - Experience with state management (Redux, Context API)
-  - Knowledge of modern frontend build tools and workflows`,
-  skills: ['React', 'TypeScript', 'Redux', 'CSS', 'HTML5', 'Responsive Design', 'Git'],
-  benefits: [
-    'Competitive salary',
-    'Health, dental, and vision insurance',
-    'Flexible work hours',
-    '401(k) matching',
-    'Remote work options',
-    'Professional development budget'
-  ]
-};
 
 const JobApplication = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { jobId } = useParams();
+  const jobData = demoStore.getJob(jobId);
   const [activeTab, setActiveTab] = useState('job-details');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [resumeUploaded, setResumeUploaded] = useState(false);
-  const [applicationScore, setApplicationScore] = useState<number | null>(null);
+  const [resumeName, setResumeName] = useState<string | null>(() => demoStore.getResumes()[0]?.name ?? null);
   const [coverLetter, setCoverLetter] = useState('');
   const [workExperience, setWorkExperience] = useState('');
   const [referralSource, setReferralSource] = useState('');
+  const [submitted, setSubmitted] = useState(() =>
+    demoStore.getApplications().some((application) => application.jobId === jobId),
+  );
+
+  if (!jobData) {
+    return (
+      <Layout>
+        <div className="container py-20 text-center">
+          <FileText className="mx-auto mb-4 h-14 w-14 text-gray-300" />
+          <h1 className="mb-2 text-3xl font-bold">Job not found</h1>
+          <p className="mb-6 text-gray-600">This sample listing may have been removed, or the link is incorrect.</p>
+          <Button onClick={() => navigate('/find-jobs')}>Back to job search</Button>
+        </div>
+      </Layout>
+    );
+  }
+
+  const match = calculateMatchScore(jobData, `${coverLetter} ${workExperience}`);
+  const applicationScore = match.score;
+  const resumeUploaded = Boolean(resumeName);
 
   const handleResumeUpload = (files: File[]) => {
     if (files.length === 0) return;
-    
-    setIsSubmitting(true);
-    
-    // Simulate resume upload and analysis
-    setTimeout(() => {
-      setResumeUploaded(true);
-      
-      // Simulate AI scoring (in a real app, this would come from backend analysis)
-      const randomScore = Math.floor(Math.random() * 31) + 70; // Score between 70-100
-      setApplicationScore(randomScore);
-      
-      setIsSubmitting(false);
-      
-      toast({
-        title: "Resume uploaded successfully",
-        description: "Your resume has been analyzed and scored based on job requirements."
-      });
-    }, 3000);
+    setResumeName(files[0].name);
+    toast({
+      title: 'Resume saved for demo',
+      description: 'Add your skills in the experience box to see a transparent skill-match breakdown.',
+    });
   };
 
   const handleApplyClick = () => {
-    if (!resumeUploaded) {
+    if (!resumeName) {
+      toast({ title: 'Resume required', description: 'Please upload your resume before applying.', variant: 'destructive' });
+      return;
+    }
+    if (workExperience.trim().length < 20) {
       toast({
-        title: "Resume required",
-        description: "Please upload your resume before applying.",
-        variant: "destructive"
+        title: 'Add relevant experience',
+        description: 'Write at least a short paragraph naming the skills you have used.',
+        variant: 'destructive',
       });
       return;
     }
-    
     setIsSubmitting(true);
-    
-    // Simulate application submission
-    setTimeout(() => {
+    window.setTimeout(() => {
+      const { duplicate } = demoStore.addApplication({
+        id: `application-${Date.now().toString(36)}`,
+        jobId: jobData.id,
+        jobTitle: jobData.title,
+        company: jobData.company,
+        resumeName,
+        matchScore: applicationScore,
+        status: 'Submitted',
+        submittedAt: new Date().toISOString(),
+      });
       setIsSubmitting(false);
+      setSubmitted(true);
       toast({
-        title: "Application submitted successfully",
-        description: "Your application has been sent to the hiring team."
+        title: duplicate ? 'Already applied' : 'Application saved',
+        description: duplicate
+          ? 'You already applied to this sample job in the demo.'
+          : 'Your demo application is now visible in the candidate dashboard.',
       });
       navigate('/job-seeker-dashboard');
-    }, 2000);
+    }, 600);
   };
 
   return (
@@ -147,11 +134,11 @@ const JobApplication = () => {
                       </div>
                       <div className="flex items-center">
                         <Calendar className="h-5 w-5 mr-2 text-zordie-600" />
-                        <span className="text-gray-700">Posted: {jobData.posted}</span>
+                        <span className="text-gray-700">Posted: {jobData.postedDaysAgo === 0 ? 'today' : `${jobData.postedDaysAgo} days ago`}</span>
                       </div>
                       <div className="flex items-center">
                         <Clock className="h-5 w-5 mr-2 text-zordie-600" />
-                        <span className="text-gray-700">Apply by: {jobData.deadline}</span>
+                        <span className="text-gray-700">{jobData.deadline}</span>
                       </div>
                     </div>
 
@@ -166,9 +153,15 @@ const JobApplication = () => {
                     
                     <div>
                       <h3 className="font-medium text-lg mb-2">Description</h3>
-                      <div className="text-gray-700 whitespace-pre-line">
-                        {jobData.description}
-                      </div>
+                      <p className="text-gray-700">{jobData.description}</p>
+                      <h4 className="mt-4 font-medium">Responsibilities</h4>
+                      <ul className="list-disc pl-5 text-gray-700">
+                        {jobData.responsibilities.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
+                      <h4 className="mt-4 font-medium">Requirements</h4>
+                      <ul className="list-disc pl-5 text-gray-700">
+                        {jobData.requirements.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
                     </div>
                     
                     <Separator />
@@ -204,15 +197,15 @@ const JobApplication = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <p className="text-gray-700">
-                      TechCorp Inc. is a leading technology company specializing in innovative software solutions. 
-                      With over 500 employees across multiple locations, we're committed to creating 
-                      cutting-edge products that solve real-world problems.
+                      {jobData.company} is shown as a sample employer in this portfolio demo. The listing is
+                      included to demonstrate discovery, application and screening flows without inventing a
+                      real vacancy.
                     </p>
                     
                     <div className="flex items-center space-x-2">
                       <Badge variant="outline">Technology</Badge>
                       <Badge variant="outline">Software</Badge>
-                      <Badge variant="outline">Enterprise</Badge>
+                      <Badge variant="outline">Sample listing</Badge>
                     </div>
                     
                     <Separator />
@@ -272,7 +265,7 @@ const JobApplication = () => {
                           <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
                           <div>
                             <p className="font-medium text-green-800">Resume uploaded successfully</p>
-                            <p className="text-sm text-green-700">Your resume has been analyzed and scored</p>
+                            <p className="text-sm text-green-700">{resumeName} is saved locally for this demo</p>
                           </div>
                         </div>
                       ) : (
@@ -295,7 +288,7 @@ const JobApplication = () => {
                       <Label htmlFor="work-experience" className="mb-2 block">Relevant Work Experience</Label>
                       <Textarea 
                         id="work-experience" 
-                        placeholder="Briefly describe your most relevant work experience for this position"
+                        placeholder="Name the skills you have used, for example: Built React and TypeScript dashboards, used Tailwind CSS and REST APIs..."
                         value={workExperience}
                         onChange={(e) => setWorkExperience(e.target.value)}
                       />
@@ -340,7 +333,7 @@ const JobApplication = () => {
                             Submitting...
                           </>
                         ) : (
-                          "Submit Application"
+                          submitted ? 'Already applied — view dashboard' : 'Submit demo application'
                         )}
                       </Button>
                     </div>
@@ -384,11 +377,11 @@ const JobApplication = () => {
                         </div>
                       </div>
                       <p className="text-xs text-gray-500 mt-1">
-                        {applicationScore && applicationScore >= 85
-                          ? "Excellent match for this position"
-                          : applicationScore && applicationScore >= 70
-                          ? "Good match for this position"
-                          : "Moderate match for this position"}
+{applicationScore >= 80
+                          ? "Strong skill coverage in your application text"
+                          : applicationScore >= 50
+                          ? "Partial skill coverage — add evidence for missing skills"
+                          : "Low skill coverage — name relevant projects and tools"}
                       </p>
                     </div>
                     
@@ -397,11 +390,11 @@ const JobApplication = () => {
                     <div>
                       <p className="text-gray-700 mb-2">Skill Match:</p>
                       <ul className="space-y-2">
-                        {jobData.skills.slice(0, 4).map((skill, index) => (
-                          <li key={index} className="flex items-center justify-between">
+                        {jobData.skills.map((skill) => (
+                          <li key={skill} className="flex items-center justify-between">
                             <span className="text-sm">{skill}</span>
                             <span className="text-xs font-medium bg-gray-100 px-2 py-0.5 rounded">
-                              {Math.floor(Math.random() * 31) + 70}%
+                              {match.matchedSkills.includes(skill) ? 'Mentioned' : 'Not mentioned'}
                             </span>
                           </li>
                         ))}
@@ -412,7 +405,7 @@ const JobApplication = () => {
                   <div className="text-center py-6">
                     <FileText className="h-12 w-12 text-gray-300 mx-auto mb-2" />
                     <p className="text-gray-700">No resume uploaded yet</p>
-                    <p className="text-sm text-gray-500">Upload your resume to see your match score</p>
+                    <p className="text-sm text-gray-500">Upload a resume and describe your experience to see transparent skill coverage</p>
                   </div>
                 )}
               </CardContent>

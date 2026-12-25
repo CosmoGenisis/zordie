@@ -30,98 +30,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-
-const jobListings = [
-  {
-    id: '1',
-    title: 'Senior Frontend Developer',
-    company: 'TechCorp Inc.',
-    location: 'San Francisco, CA (Remote)',
-    salary: '$120,000 - $150,000',
-    type: 'Full-time',
-    posted: '2 days ago',
-    description: 'We are seeking an experienced Frontend Developer to join our growing team. You will be responsible for building and maintaining user interfaces for our web applications.',
-    skills: ['React', 'TypeScript', 'Redux', 'CSS'],
-    isRemote: true,
-    experience: '5+ years'
-  },
-  {
-    id: '2',
-    title: 'UX Designer',
-    company: 'Creative Labs',
-    location: 'New York, NY',
-    salary: '$90,000 - $110,000',
-    type: 'Full-time',
-    posted: '3 days ago',
-    description: 'Join our team designing beautiful and intuitive interfaces for enterprise clients. This role focuses on user research, wireframing, and creating interactive prototypes.',
-    skills: ['Figma', 'UI Design', 'User Research', 'Prototyping'],
-    isRemote: false,
-    experience: '3-5 years'
-  },
-  {
-    id: '3',
-    title: 'Full Stack Engineer',
-    company: 'StartupX',
-    location: 'Remote',
-    salary: '$100,000 - $130,000',
-    type: 'Full-time',
-    posted: '1 day ago',
-    description: 'Help build our next-generation SaaS platform using React and Node.js. This role involves both frontend and backend development, with a focus on scalable architecture.',
-    skills: ['React', 'Node.js', 'MongoDB', 'GraphQL'],
-    isRemote: true,
-    experience: '4-6 years'
-  },
-  {
-    id: '4',
-    title: 'Product Manager',
-    company: 'TechCorp Inc.',
-    location: 'Austin, TX (Hybrid)',
-    salary: '$115,000 - $140,000',
-    type: 'Full-time',
-    posted: '5 days ago',
-    description: 'Lead product development for our enterprise software solutions. You will work closely with engineering, design, and sales teams to define product strategy and roadmap.',
-    skills: ['Product Strategy', 'Agile', 'User Stories', 'Market Research'],
-    isRemote: false,
-    experience: '4+ years'
-  },
-  {
-    id: '5',
-    title: 'DevOps Engineer',
-    company: 'Cloud Systems',
-    location: 'Remote',
-    salary: '$110,000 - $135,000',
-    type: 'Full-time',
-    posted: '1 week ago',
-    description: 'Help us build and maintain our cloud infrastructure. This role involves working with AWS, Docker, and Kubernetes to ensure scalable and reliable deployments.',
-    skills: ['AWS', 'Docker', 'Kubernetes', 'CI/CD'],
-    isRemote: true,
-    experience: '3-5 years'
-  },
-  {
-    id: '6',
-    title: 'Data Scientist',
-    company: 'DataInsights',
-    location: 'Boston, MA',
-    salary: '$125,000 - $150,000',
-    type: 'Full-time',
-    posted: '4 days ago',
-    description: 'Analyze large datasets to extract insights and build machine learning models. This role requires strong statistical knowledge and programming skills.',
-    skills: ['Python', 'ML', 'Data Analysis', 'SQL'],
-    isRemote: false,
-    experience: '2-4 years'
-  }
-];
+import { demoStore, filterJobs } from '@/lib/demo-data';
 
 const FindJobs = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'remote' | 'onsite'>('all');
   const [showFilters, setShowFilters] = useState(false);
-  const [experienceFilter, setExperienceFilter] = useState('any');
-  const [salaryRange, setSalaryRange] = useState([0, 200]);
+  const [experienceFilter, setExperienceFilter] = useState<'any' | 'entry' | 'mid' | 'senior'>('any');
+  const [salaryRange, setSalaryRange] = useState([20]);
+  const [savedJobIds, setSavedJobIds] = useState<string[]>(() => demoStore.getSavedJobIds());
+  const jobListings = demoStore.getAllJobs();
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState('newest');
+  const [sortBy, setSortBy] = useState<'newest' | 'company' | 'salary'>('newest');
   
   // Extract unique skills from job listings
   const allSkills = Array.from(new Set(jobListings.flatMap(job => job.skills)));
@@ -134,58 +56,28 @@ const FindJobs = () => {
     }
   };
   
-  const filteredJobs = jobListings.filter(job => {
-    // Apply search filter
-    const searchMatch = 
-      job.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      job.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.skills.some(skill => skill.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    // Apply tab filter
-    if (activeTab === 'remote' && !job.isRemote) return false;
-    if (activeTab === 'onsite' && job.isRemote) return false;
-    
-    // Apply skill filter
-    if (selectedSkills.length > 0 && !selectedSkills.some(skill => job.skills.includes(skill))) {
-      return false;
-    }
-    
-    // Apply experience filter
-    if (experienceFilter !== 'any') {
-      const years = parseInt(job.experience.split('-')[0].replace('+', '').trim());
-      if (experienceFilter === 'entry' && years > 2) return false;
-      if (experienceFilter === 'mid' && (years < 2 || years > 5)) return false;
-      if (experienceFilter === 'senior' && years < 5) return false;
-    }
-    
-    // Future enhancement: Apply salary range filter
-    // This would require parsing the salary strings into numbers
-    
-    return searchMatch;
+  const sortedJobs = filterJobs(jobListings, {
+    searchTerm,
+    workplace: activeTab,
+    selectedSkills,
+    experience: experienceFilter,
+    maxSalaryLpa: salaryRange[0],
+    sortBy,
   });
-  
-  // Sort the filtered jobs
-  const sortedJobs = [...filteredJobs].sort((a, b) => {
-    if (sortBy === 'newest') {
-      const daysA = parseInt(a.posted.split(' ')[0]);
-      const daysB = parseInt(b.posted.split(' ')[0]);
-      return daysA - daysB;
-    }
-    if (sortBy === 'company') {
-      return a.company.localeCompare(b.company);
-    }
-    return 0;
-  });
-  
+  const filteredJobs = sortedJobs;
+
   const handleApplyClick = (jobId: string) => {
     navigate(`/job-application/${jobId}`);
   };
   
   const handleSaveClick = (jobId: string) => {
+    const next = demoStore.toggleSavedJob(jobId);
+    setSavedJobIds(next);
     toast({
-      title: "Job saved",
-      description: "The job has been saved to your favorites.",
-      variant: "default",
+      title: next.includes(jobId) ? "Job saved" : "Job removed",
+      description: next.includes(jobId)
+        ? "Saved in this browser for the demo journey."
+        : "Removed from your saved jobs.",
     });
   };
 
@@ -274,7 +166,7 @@ const FindJobs = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div>
                     <h3 className="text-lg font-medium mb-3">Experience Level</h3>
-                    <Select value={experienceFilter} onValueChange={setExperienceFilter}>
+                    <Select value={experienceFilter} onValueChange={(value) => setExperienceFilter(value as typeof experienceFilter)}>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select experience level" />
                       </SelectTrigger>
@@ -289,13 +181,14 @@ const FindJobs = () => {
                   
                   <div>
                     <h3 className="text-lg font-medium mb-3">Sort By</h3>
-                    <Select value={sortBy} onValueChange={setSortBy}>
+                    <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Sort by" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="newest">Most Recent</SelectItem>
                         <SelectItem value="company">Company Name</SelectItem>
+              <SelectItem value="salary">Highest Salary</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -304,15 +197,14 @@ const FindJobs = () => {
                     <h3 className="text-lg font-medium mb-3">Salary Range</h3>
                     <div className="px-2">
                       <Slider 
-                        defaultValue={[0, 200]} 
-                        max={200} 
-                        step={10}
+                        defaultValue={[20]} 
+                        max={20} 
+                        step={1}
                         value={salaryRange}
                         onValueChange={setSalaryRange}
                       />
                       <div className="flex justify-between mt-2 text-sm text-gray-600">
-                        <span>${salaryRange[0]}k</span>
-                        <span>${salaryRange[1]}k+</span>
+                        <span>Up to ₹{salaryRange[0]} LPA equivalent</span>
                       </div>
                     </div>
                   </div>
@@ -347,7 +239,7 @@ const FindJobs = () => {
                   
                   <Button onClick={() => {
                     setExperienceFilter('any');
-                    setSalaryRange([0, 200]);
+                    setSalaryRange([20]);
                     setSelectedSkills([]);
                     setSortBy('newest');
                     setSearchTerm('');
@@ -360,7 +252,7 @@ const FindJobs = () => {
           )}
         </AnimatePresence>
           
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)} className="mb-6">
           <TabsList>
             <TabsTrigger value="all">All Jobs</TabsTrigger>
             <TabsTrigger value="remote">Remote</TabsTrigger>
@@ -369,14 +261,15 @@ const FindJobs = () => {
         </Tabs>
           
         <div className="flex justify-between items-center mb-4">
-          <p className="text-gray-600">Showing {sortedJobs.length} results</p>
-          <Select value={sortBy} onValueChange={setSortBy}>
+          <p className="text-gray-600">Showing {sortedJobs.length} results · sample listings for the portfolio demo</p>
+          <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="newest">Most Recent</SelectItem>
               <SelectItem value="company">Company Name</SelectItem>
+              <SelectItem value="salary">Highest Salary</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -439,7 +332,7 @@ const FindJobs = () => {
                       <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
                         <div className="flex items-center">
                           <Calendar className="h-4 w-4 mr-1" />
-                          Posted {job.posted}
+                          Posted {job.postedDaysAgo === 0 ? 'today' : `${job.postedDaysAgo} day${job.postedDaysAgo === 1 ? '' : 's'} ago`}
                         </div>
                         <div>
                           {job.salary}
@@ -453,7 +346,7 @@ const FindJobs = () => {
                         onClick={() => handleSaveClick(job.id)}
                         className="hover:bg-blue-50 hover:text-blue-700 transition-colors duration-200"
                       >
-                        Save
+                        {savedJobIds.includes(job.id) ? 'Saved' : 'Save'}
                       </Button>
                       <Button 
                         onClick={() => handleApplyClick(job.id)}
@@ -480,7 +373,7 @@ const FindJobs = () => {
                   className="mt-4"
                   onClick={() => {
                     setExperienceFilter('any');
-                    setSalaryRange([0, 200]);
+                    setSalaryRange([20]);
                     setSelectedSkills([]);
                     setSortBy('newest');
                     setSearchTerm('');

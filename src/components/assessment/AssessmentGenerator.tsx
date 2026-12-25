@@ -315,7 +315,7 @@ const AssessmentGenerator = () => {
               </div>
               
               <div className="md:col-span-1">
-                <Select value={newSkillLevel} onValueChange={(value: any) => setNewSkillLevel(value)}>
+                <Select value={newSkillLevel} onValueChange={(value) => setNewSkillLevel(value as typeof newSkillLevel)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Skill level" />
                   </SelectTrigger>

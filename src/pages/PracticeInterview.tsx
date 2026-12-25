@@ -53,8 +53,6 @@ const PracticeInterview = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  // Since we're no longer using auth, let's use a demo user ID
-  const demoUserId = "demo-user";
   
   useEffect(() => {
     if (showSettings) {
@@ -93,10 +91,16 @@ const PracticeInterview = () => {
     
     setPreparingInterview(true);
     
-    // Simulate API delay
-    setTimeout(() => {
-      navigate('/ai-interview');
-    }, 2000);
+    window.setTimeout(() => {
+      navigate('/interview-session', {
+        state: {
+          interviewType: selectedInterviewType,
+          jobRole: jobRole || 'Frontend Developer',
+          industry,
+          difficulty,
+        },
+      });
+    }, 600);
   };
   
   const handleRequestPermissions = async () => {

@@ -1,156 +1,178 @@
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { toast } from "@/components/ui/use-toast";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { toast } from '@/components/ui/use-toast';
+export type UserRole = "hr" | "jobseeker";
 
-// Define types for our context
-interface UserProfile {
+export interface UserProfile {
   id: string;
   displayName: string;
   email: string;
-  role: 'hr' | 'jobseeker';
+  role: UserRole;
+}
+
+interface StoredUser extends UserProfile {
+  password: string;
+}
+
+interface AuthResult {
+  error: Error | null;
+  data: UserProfile | null;
 }
 
 interface AuthContextType {
   user: UserProfile | null;
-  session: any | null;
-  userProfile: any | null;
+  session: { user: UserProfile } | null;
+  userProfile: UserProfile | null;
   isLoading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null; data: any }>;
-  signUp: (email: string, password: string, role: 'hr' | 'jobseeker') => Promise<{ error: Error | null; data: any }>;
+  isDemoAuth: true;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
+  signUp: (email: string, password: string, role: UserRole) => Promise<AuthResult>;
   signOut: () => Promise<{ error: null }>;
   getUserDashboardPath: () => string;
 }
 
-// Create context with default values
+// eslint-disable-next-line react-refresh/only-export-components
+export const DEMO_ACCOUNTS: StoredUser[] = [
+  {
+    id: "demo-candidate",
+    displayName: "Demo Candidate",
+    email: "candidate@zordie.demo",
+    password: "demo1234",
+    role: "jobseeker",
+  },
+  {
+    id: "demo-hr",
+    displayName: "Demo Hiring Manager",
+    email: "hr@zordie.demo",
+    password: "demo1234",
+    role: "hr",
+  },
+];
+
 const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
   userProfile: null,
   isLoading: false,
+  isDemoAuth: true,
   signIn: async () => ({ error: null, data: null }),
   signUp: async () => ({ error: null, data: null }),
   signOut: async () => ({ error: null }),
-  getUserDashboardPath: () => '/dashboard-selector'
+  getUserDashboardPath: () => "/dashboard-selector",
 });
 
-// For demonstration, we'll use local storage to simulate auth state
+function readStoredUsers(): StoredUser[] {
+  try {
+    const raw = localStorage.getItem("zordie_users");
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function toProfile(user: StoredUser): UserProfile {
+  return { id: user.id, displayName: user.displayName, email: user.email, role: user.role };
+}
+
+/**
+ * Demo-only authentication.
+ *
+ * Accounts live in this browser's localStorage so the portfolio demo works
+ * without a backend. This is not production authentication: a real deployment
+ * must use a managed auth provider (for example Supabase Auth) with
+ * server-side authorisation and row-level security.
+ */
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [session, setSession] = useState(null);
-  const [userProfile, setUserProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check for existing user on mount
   useEffect(() => {
-    const storedUser = localStorage.getItem('zordie_user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (error) {
-        console.error('Failed to parse stored user:', error);
-      }
+    try {
+      const storedUser = localStorage.getItem("zordie_user");
+      if (storedUser) setUser(JSON.parse(storedUser) as UserProfile);
+    } catch {
+      localStorage.removeItem("zordie_user");
     }
     setIsLoading(false);
   }, []);
 
-  // Demo sign in function (normally would connect to a backend)
-  const signIn = async (email: string, password: string) => {
+  const persistSession = (profile: UserProfile) => {
+    localStorage.setItem("zordie_user", JSON.stringify(profile));
+    setUser(profile);
+  };
+
+  const signIn = async (email: string, password: string): Promise<AuthResult> => {
     setIsLoading(true);
     try {
-      const storedUsers = localStorage.getItem('zordie_users');
-      const users = storedUsers ? JSON.parse(storedUsers) : [];
-      
-      // Find user by email
-      const foundUser = users.find((u: any) => u.email === email);
-      
-      if (!foundUser) {
-        return { error: new Error('User not found'), data: null };
+      const normalisedEmail = email.trim().toLowerCase();
+      const foundUser = [...DEMO_ACCOUNTS, ...readStoredUsers()].find(
+        (candidate) => candidate.email.toLowerCase() === normalisedEmail,
+      );
+      if (!foundUser || foundUser.password !== password) {
+        return { error: new Error("Invalid demo email or password"), data: null };
       }
-      
-      // For demo purposes, we're not really checking passwords
-      const mockUser = {
-        id: foundUser.id,
-        displayName: foundUser.displayName,
-        email: foundUser.email,
-        role: foundUser.role
-      };
-      
-      localStorage.setItem('zordie_user', JSON.stringify(mockUser));
-      setUser(mockUser);
-      
-      return { error: null, data: mockUser };
-    } catch (error: any) {
-      return { error, data: null };
+      const profile = toProfile(foundUser);
+      persistSession(profile);
+      return { error: null, data: profile };
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Demo sign up function
-  const signUp = async (email: string, password: string, role: 'hr' | 'jobseeker') => {
+  const signUp = async (email: string, password: string, role: UserRole): Promise<AuthResult> => {
     setIsLoading(true);
     try {
-      // Get existing users or initialize empty array
-      const storedUsers = localStorage.getItem('zordie_users');
-      const users = storedUsers ? JSON.parse(storedUsers) : [];
-      
-      // Check if user already exists
-      if (users.some((user: any) => user.email === email)) {
-        return { error: new Error('User already exists'), data: null };
+      const normalisedEmail = email.trim().toLowerCase();
+      const users = readStoredUsers();
+      const exists = [...DEMO_ACCOUNTS, ...users].some(
+        (candidate) => candidate.email.toLowerCase() === normalisedEmail,
+      );
+      if (exists) return { error: new Error("An account with this email already exists"), data: null };
+      if (password.length < 8) {
+        return { error: new Error("Use at least 8 characters for the demo password"), data: null };
       }
-      
-      // Create new user
-      const newUser = {
-        id: 'user-' + Math.random().toString(36).substring(2, 9),
-        displayName: email.split('@')[0],
-        email,
-        role
+
+      const newUser: StoredUser = {
+        id: `demo-${Date.now().toString(36)}`,
+        displayName: normalisedEmail.split("@")[0],
+        email: normalisedEmail,
+        password,
+        role,
       };
-      
-      // Add to users collection
-      users.push(newUser);
-      localStorage.setItem('zordie_users', JSON.stringify(users));
-      
-      // Set as current user
-      localStorage.setItem('zordie_user', JSON.stringify(newUser));
-      setUser(newUser);
-      
-      return { error: null, data: newUser };
-    } catch (error: any) {
-      return { error, data: null };
+      localStorage.setItem("zordie_users", JSON.stringify([...users, newUser]));
+      const profile = toProfile(newUser);
+      persistSession(profile);
+      return { error: null, data: profile };
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Sign out
   const signOut = async () => {
-    localStorage.removeItem('zordie_user');
+    localStorage.removeItem("zordie_user");
     setUser(null);
-    toast({
-      title: "Logged out",
-      description: "You have been successfully logged out."
-    });
+    toast({ title: "Logged out", description: "You have been successfully logged out." });
     return { error: null };
   };
 
-  // Get dashboard path based on user role
   const getUserDashboardPath = () => {
-    if (!user) return '/login';
-    return user.role === 'hr' ? '/dashboard' : '/job-seeker-dashboard';
+    if (!user) return "/login";
+    return user.role === "hr" ? "/company-dashboard" : "/job-seeker-dashboard";
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        session,
-        userProfile,
+        session: user ? { user } : null,
+        userProfile: user,
         isLoading,
+        isDemoAuth: true,
         signIn,
         signUp,
         signOut,
-        getUserDashboardPath
+        getUserDashboardPath,
       }}
     >
       {children}
@@ -158,7 +180,5 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// Export the hook that will be used by components
-export const useAuth = (): AuthContextType => {
-  return useContext(AuthContext);
-};
+// eslint-disable-next-line react-refresh/only-export-components
+export const useAuth = (): AuthContextType => useContext(AuthContext);

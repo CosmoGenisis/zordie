@@ -8,6 +8,8 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from '@/components/ui/use-toast';
 import ResumeUploader from './ResumeUploader';
 
+interface ResumeSkill { name: string; score: number; matched: boolean }
+interface ResumeScore { overallScore: number; skills: ResumeSkill[]; insights: string[]; recommendations: string[] }
 interface ResumeScoreProps {
   jobTitle?: string;
   jobDescription?: string;
@@ -16,9 +18,8 @@ interface ResumeScoreProps {
 const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescription = '' }) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzeComplete, setAnalyzeComplete] = useState(false);
-  const [resumeData, setResumeData] = useState<any>(null);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [scoreData, setScoreData] = useState<any>({
+  const [scoreData, setScoreData] = useState<ResumeScore>({
     overallScore: 0,
     skills: [],
     insights: [],
@@ -45,34 +46,26 @@ const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescriptio
     setIsAnalyzing(true);
 
     try {
-      // In a real implementation, we would send the resume to an API for analysis
-      // For demo purposes, we'll simulate the API response with mock data
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
-
-      // Simulate response data from AI analysis
-      const score = Math.floor(Math.random() * 31) + 60; // Score between 60-90
-      
-      const skills = [
-        { name: "React", score: Math.floor(Math.random() * 31) + 60, matched: Math.random() > 0.3 },
-        { name: "TypeScript", score: Math.floor(Math.random() * 31) + 60, matched: Math.random() > 0.3 },
-        { name: "UI/UX Design", score: Math.floor(Math.random() * 31) + 60, matched: Math.random() > 0.3 },
-        { name: "Project Management", score: Math.floor(Math.random() * 31) + 60, matched: Math.random() > 0.3 },
-        { name: "Communication", score: Math.floor(Math.random() * 31) + 60, matched: Math.random() > 0.3 },
+      // Demo mode cannot read resume contents. This deterministic checklist only
+      // checks whether the file name signals the target role; it must not be
+      // presented as an AI assessment of the candidate.
+      const fileSignal = resumeFile.name.toLowerCase();
+      const roleSignal = (jobTitle || 'frontend').toLowerCase().split(/\s+/)[0];
+      const skills: ResumeSkill[] = [
+        { name: 'Readable file name', score: fileSignal.length > 8 ? 100 : 50, matched: fileSignal.length > 8 },
+        { name: 'Role signal in file name', score: fileSignal.includes(roleSignal) ? 100 : 0, matched: fileSignal.includes(roleSignal) },
+        { name: 'Supported format', score: /\.(pdf|docx?|rtf)$/i.test(fileSignal) ? 100 : 0, matched: /\.(pdf|docx?|rtf)$/i.test(fileSignal) },
       ];
-
+      const score = Math.round(skills.reduce((sum, skill) => sum + skill.score, 0) / skills.length);
       const insights = [
-        `${score >= 80 ? 'Strong' : 'Moderate'} match for ${jobTitle || 'this position'}`,
-        `${skills.filter(s => s.matched).length} out of ${skills.length} required skills identified`,
-        `Experience level appears to be ${score >= 75 ? 'sufficient' : 'below preferred requirements'}`,
+        'Demo checklist only: resume contents were not read or sent to an AI service.',
+        `${skills.filter((skill) => skill.matched).length} of ${skills.length} file-readiness checks passed.`,
+        'A production version should parse the resume server-side and show evidence for every matched skill.',
       ];
-
-      if (score >= 80) insights.push("Resume demonstrates relevant project experience");
-      if (score < 70) insights.push("Consider highlighting more relevant experience");
-
       const recommendations = [
-        "Schedule technical interview to validate skills",
-        "Ask for portfolio examples during interview",
-        "Verify proficiency in technical skills through coding assessment",
+        'Use a clear file name such as Firstname-Lastname-Frontend-Resume.pdf',
+        'Ask the candidate to confirm skills with project evidence',
+        'Keep a human reviewer responsible for screening decisions',
       ];
 
       setScoreData({
@@ -86,7 +79,7 @@ const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescriptio
       
       toast({
         title: "Resume analysis complete",
-        description: "Resume has been analyzed against the job requirements"
+        description: "File-readiness checklist complete. Resume contents were not analysed."
       });
     } catch (error) {
       console.error("Error analyzing resume:", error);
@@ -111,14 +104,14 @@ const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescriptio
       <CardHeader>
         <CardTitle className="text-lg flex items-center">
           <Brain className="h-5 w-5 mr-2 text-zordie-600" />
-          AI Resume Scorer
+          Demo Resume Checklist
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {!analyzeComplete ? (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Upload a resume to analyze and score against job requirements
+              Upload a resume to run file-readiness checks. Demo mode does not read its contents.
             </p>
             <ResumeUploader onUpload={handleFileUpload} />
             
@@ -151,7 +144,7 @@ const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescriptio
           <div className="space-y-5">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <p className="font-medium">Overall Match Score</p>
+                <p className="font-medium">File-readiness score</p>
                 <span className="text-sm font-bold">{scoreData.overallScore}%</span>
               </div>
               <Progress value={scoreData.overallScore} className="h-2" />
@@ -175,7 +168,7 @@ const ResumeScorer: React.FC<ResumeScoreProps> = ({ jobTitle = '', jobDescriptio
             <div>
               <p className="font-medium mb-3">Skills Assessment</p>
               <div className="space-y-3">
-                {scoreData.skills.map((skill: any, index: number) => (
+                {scoreData.skills.map((skill, index) => (
                   <div key={index}>
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center">

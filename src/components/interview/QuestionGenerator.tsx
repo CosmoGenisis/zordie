@@ -7,6 +7,8 @@ import { FileText, MessageSquare, Brain, CheckCircle, Star } from 'lucide-react'
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/components/ui/use-toast';
 
+interface InterviewQuestion { question: string; context: string; followUps: string[] }
+interface QuestionSet { technical: InterviewQuestion[]; behavioral: InterviewQuestion[]; roleSpecific: InterviewQuestion[]; cultural: InterviewQuestion[] }
 interface QuestionGeneratorProps {
   jobTitle?: string;
   jobDescription?: string;
@@ -21,7 +23,7 @@ const QuestionGenerator: React.FC<QuestionGeneratorProps> = ({
   candidateResume = ''
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [questions, setQuestions] = useState<any>(null);
+  const [questions, setQuestions] = useState<QuestionSet | null>(null);
   const [activeTab, setActiveTab] = useState('technical');
   
   const generateQuestions = async () => {
@@ -166,7 +168,7 @@ const QuestionGenerator: React.FC<QuestionGeneratorProps> = ({
       setQuestions(questionsData);
       toast({
         title: "Questions generated",
-        description: "AI interview questions have been generated for this position"
+        description: "Sample question set shown for the portfolio demo; no AI service was called."
       });
       
     } catch (error) {
@@ -249,25 +251,25 @@ const QuestionGenerator: React.FC<QuestionGeneratorProps> = ({
               </TabsList>
               
               <TabsContent value="technical" className="space-y-4">
-                {questions.technical.map((item: any, idx: number) => (
+                {questions.technical.map((item, idx) => (
                   <QuestionCard key={idx} question={item} index={idx + 1} />
                 ))}
               </TabsContent>
               
               <TabsContent value="behavioral" className="space-y-4">
-                {questions.behavioral.map((item: any, idx: number) => (
+                {questions.behavioral.map((item, idx) => (
                   <QuestionCard key={idx} question={item} index={idx + 1} />
                 ))}
               </TabsContent>
               
               <TabsContent value="roleSpecific" className="space-y-4">
-                {questions.roleSpecific.map((item: any, idx: number) => (
+                {questions.roleSpecific.map((item, idx) => (
                   <QuestionCard key={idx} question={item} index={idx + 1} />
                 ))}
               </TabsContent>
               
               <TabsContent value="cultural" className="space-y-4">
-                {questions.cultural.map((item: any, idx: number) => (
+                {questions.cultural.map((item, idx) => (
                   <QuestionCard key={idx} question={item} index={idx + 1} />
                 ))}
               </TabsContent>
@@ -295,7 +297,7 @@ const QuestionCard = ({
   question, 
   index 
 }: { 
-  question: any;
+  question: InterviewQuestion;
   index: number;
 }) => {
   return (

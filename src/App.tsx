@@ -3,58 +3,58 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Suspense, lazy, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AuthProvider } from "./context/AuthContext";
-import Index from "./pages/Index";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import Pricing from "./pages/Pricing";
-import PostJob from "./pages/PostJob";
-import Dashboard from "./pages/Dashboard";
-import NotFound from "./pages/NotFound";
-import Features from "./pages/Features";
-import Solutions from "./pages/Solutions";
-import ARC from "./pages/ARC";
-import PrimeHR from "./pages/agents/PrimeHR";
-import Optimus from "./pages/agents/Optimus";
-import Monica from "./pages/agents/Monica";
-import Nova from "./pages/agents/Nova";
-import Orion from "./pages/agents/Orion";
-import Onix from "./pages/agents/Onix";
-import Maxx from "./pages/agents/Maxx";
-import Archie from "./pages/agents/Archie";
-import Laxmi from "./pages/agents/Laxmi";
-import Aura from "./pages/agents/Aura";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import Careers from "./pages/Careers";
-import Blog from "./pages/Blog";
-import Verification from "./pages/Verification";
-import EnterpriseSolutions from "./pages/EnterpriseSolutions";
-import AiScreening from "./pages/AiScreening";
-import FindJobs from "./pages/FindJobs";
-import PracticeInterview from "./pages/PracticeInterview";
-import Resources from "./pages/Resources";
-import AIInterview from "./pages/AIInterview";
-import AIVideoInterview from "./pages/AIVideoInterview";
-import UserDashboard from "./pages/UserDashboard";
-import Chatbot from "./pages/Chatbot";
-import ResumeManager from "./pages/ResumeManager";
-import JobSeekerDashboard from "./pages/JobSeekerDashboard";
-import CompanyDashboard from "./pages/CompanyDashboard";
-import IntegrationSettings from "./pages/IntegrationSettings";
-import VerifyProfile from "./pages/VerifyProfile";
-import JobApplication from "./pages/JobApplication";
-import DashboardSelector from "./components/dashboard/DashboardSelector";
+const Index = lazy(() => import("./pages/Index"));
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const PostJob = lazy(() => import("./pages/PostJob"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Features = lazy(() => import("./pages/Features"));
+const Solutions = lazy(() => import("./pages/Solutions"));
+const ARC = lazy(() => import("./pages/ARC"));
+const PrimeHR = lazy(() => import("./pages/agents/PrimeHR"));
+const Optimus = lazy(() => import("./pages/agents/Optimus"));
+const Monica = lazy(() => import("./pages/agents/Monica"));
+const Nova = lazy(() => import("./pages/agents/Nova"));
+const Orion = lazy(() => import("./pages/agents/Orion"));
+const Onix = lazy(() => import("./pages/agents/Onix"));
+const Maxx = lazy(() => import("./pages/agents/Maxx"));
+const Archie = lazy(() => import("./pages/agents/Archie"));
+const Laxmi = lazy(() => import("./pages/agents/Laxmi"));
+const Aura = lazy(() => import("./pages/agents/Aura"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Careers = lazy(() => import("./pages/Careers"));
+const Blog = lazy(() => import("./pages/Blog"));
+const Verification = lazy(() => import("./pages/Verification"));
+const EnterpriseSolutions = lazy(() => import("./pages/EnterpriseSolutions"));
+const AiScreening = lazy(() => import("./pages/AiScreening"));
+const FindJobs = lazy(() => import("./pages/FindJobs"));
+const PracticeInterview = lazy(() => import("./pages/PracticeInterview"));
+const InterviewSession = lazy(() => import("./pages/InterviewSession"));
+const Resources = lazy(() => import("./pages/Resources"));
+const AIInterview = lazy(() => import("./pages/AIInterview"));
+const AIVideoInterview = lazy(() => import("./pages/AIVideoInterview"));
+const UserDashboard = lazy(() => import("./pages/UserDashboard"));
+const Chatbot = lazy(() => import("./pages/Chatbot"));
+const ResumeManager = lazy(() => import("./pages/ResumeManager"));
+const JobSeekerDashboard = lazy(() => import("./pages/JobSeekerDashboard"));
+const CompanyDashboard = lazy(() => import("./pages/CompanyDashboard"));
+const IntegrationSettings = lazy(() => import("./pages/IntegrationSettings"));
+const VerifyProfile = lazy(() => import("./pages/VerifyProfile"));
+const JobApplication = lazy(() => import("./pages/JobApplication"));
+const DashboardSelector = lazy(() => import("./components/dashboard/DashboardSelector"));
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
-// Create a new QueryClient instance for each component render
 const App = () => {
-  // Create a new QueryClient instance
-  const queryClient = new QueryClient();
+  const [queryClient] = useState(() => new QueryClient());
   
   return (
     <QueryClientProvider client={queryClient}>
@@ -64,6 +64,7 @@ const App = () => {
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <Suspense fallback={<div className="flex min-h-screen items-center justify-center" role="status">Loading Zordie…</div>}>
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/login" element={<Login />} />
@@ -152,6 +153,11 @@ const App = () => {
                     <PracticeInterview />
                   </ProtectedRoute>
                 } />
+                <Route path="/interview-session" element={
+                  <ProtectedRoute requiresRole="jobseeker">
+                    <InterviewSession />
+                  </ProtectedRoute>
+                } />
                 <Route path="/ai-interview" element={
                   <ProtectedRoute>
                     <AIInterview />
@@ -165,6 +171,7 @@ const App = () => {
                 } />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
             </BrowserRouter>
           </TooltipProvider>
         </AuthProvider>

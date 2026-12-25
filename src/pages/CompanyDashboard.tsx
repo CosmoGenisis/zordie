@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BriefcaseIcon, Users, FileSpreadsheet, BarChart, Inbox, Settings, Building, UserPlus, Search } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useToast } from "@/components/ui/use-toast";
+import { demoStore } from "@/lib/demo-data";
 
 // Removed useAuth import
 
@@ -16,14 +17,13 @@ const CompanyDashboard = () => {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
   
-  // Use demo data instead of auth
   const companyName = "Demo Company";
-  const companySize = "51-200 employees";
-  
-  // Demo job data
-  const [activeJobs, setActiveJobs] = useState(5);
-  const [totalCandidates, setTotalCandidates] = useState(43);
-  const [interviews, setInterviews] = useState(12);
+  const companySize = "Sample employer workspace";
+  const [companyJobs] = useState(() => demoStore.getCompanyJobs());
+  const [applications] = useState(() => demoStore.getApplications());
+  const activeJobs = companyJobs.length;
+  const totalCandidates = applications.length;
+  const interviews = demoStore.getPracticeResults().length;
   
   // Demo charts data
   const [isLoading, setIsLoading] = useState(true);
@@ -42,9 +42,12 @@ const CompanyDashboard = () => {
   };
   
   const handleSearchCandidates = () => {
+    setActiveTab("candidates");
     toast({
-      title: "Feature coming soon",
-      description: "Candidate search will be available in a future update.",
+      title: "Demo applications",
+      description: applications.length
+        ? "Showing applications saved in this browser."
+        : "No demo applications yet. Apply as the demo candidate first.",
     });
   };
   
@@ -143,60 +146,37 @@ const CompanyDashboard = () => {
                     <CardTitle className="text-lg">Recent Applications</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-3">
-                      <li className="border-b pb-3 flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">Senior Frontend Developer</p>
-                          <p className="text-sm text-gray-500">3 new applications</p>
-                        </div>
-                        <Button variant="outline" size="sm">View</Button>
-                      </li>
-                      <li className="border-b pb-3 flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">UX Designer</p>
-                          <p className="text-sm text-gray-500">7 new applications</p>
-                        </div>
-                        <Button variant="outline" size="sm">View</Button>
-                      </li>
-                      <li className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">Product Manager</p>
-                          <p className="text-sm text-gray-500">2 new applications</p>
-                        </div>
-                        <Button variant="outline" size="sm">View</Button>
-                      </li>
-                    </ul>
+                    {applications.length ? (
+                      <ul className="space-y-3">
+                        {applications.slice(0, 3).map((application) => (
+                          <li key={application.id} className="border-b pb-3 flex justify-between items-center">
+                            <div>
+                              <p className="font-medium">{application.jobTitle}</p>
+                              <p className="text-sm text-gray-500">{application.resumeName} · {application.matchScore}% skill coverage</p>
+                            </div>
+                            <Button variant="outline" size="sm" onClick={() => setActiveTab("candidates")}>View</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-gray-500">No demo applications yet. Sign in as the demo candidate and apply to a sample job.</p>
+                    )}
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">Upcoming Interviews</CardTitle>
+                    <CardTitle className="text-lg">Interview practice</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-3">
-                      <li className="border-b pb-3 flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">John Smith - Frontend Developer</p>
-                          <p className="text-sm text-gray-500">Today at 2:00 PM</p>
-                        </div>
-                        <Button variant="outline" size="sm">Prepare</Button>
-                      </li>
-                      <li className="border-b pb-3 flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">Sarah Johnson - UX Designer</p>
-                          <p className="text-sm text-gray-500">Tomorrow at 10:00 AM</p>
-                        </div>
-                        <Button variant="outline" size="sm">Prepare</Button>
-                      </li>
-                      <li className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">Michael Wilson - Product Manager</p>
-                          <p className="text-sm text-gray-500">Jun 3 at 1:30 PM</p>
-                        </div>
-                        <Button variant="outline" size="sm">Prepare</Button>
-                      </li>
-                    </ul>
+                    <p className="text-sm text-gray-600">
+                      {interviews
+                        ? `${interviews} practice session${interviews === 1 ? "" : "s"} completed in this browser.`
+                        : "No practice sessions yet. Candidates can complete a rubric-based practice interview from the candidate dashboard."}
+                    </p>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate("/ai-screening")}>
+                      Review screening flow
+                    </Button>
                   </CardContent>
                 </Card>
               </div>
@@ -229,10 +209,10 @@ const CompanyDashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    <p className="font-medium">Pro Plan</p>
-                    <p className="text-sm text-gray-500">Next billing: Jul 1, 2025</p>
+                    <p className="font-medium">Demo workspace</p>
+                    <p className="text-sm text-gray-500">No billing or real candidate data in this portfolio build.</p>
                     <Button size="sm" variant="outline" className="w-full mt-2" onClick={() => navigate("/pricing")}>
-                      Upgrade Plan
+                      View pricing concept
                     </Button>
                   </div>
                 </CardContent>
@@ -246,15 +226,23 @@ const CompanyDashboard = () => {
               subtitle="Oversee all job postings and applications"
               align="left"
             />
-            <div className="text-center py-12">
-              <Building className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No active jobs</h3>
-              <p className="text-gray-500 mb-6">Get started by posting your first job</p>
-              <Button onClick={handlePostJob} className="btn-gradient">
-                <BriefcaseIcon className="mr-2 h-4 w-4" />
-                Post a Job
-              </Button>
-            </div>
+            {companyJobs.length ? (
+              <div className="space-y-3">
+                {companyJobs.map((job) => (
+                  <Card key={job.id}><CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div><p className="font-medium">{job.title}</p><p className="text-sm text-gray-500">{job.location} · {job.type} · {job.skills.join(", ")}</p></div>
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/job-application/${job.id}`)}>Preview listing</Button>
+                  </CardContent></Card>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Building className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">No company-posted demo jobs</h3>
+                <p className="text-gray-500 mb-6">Post one and it will appear in Find Jobs in this browser.</p>
+                <Button onClick={handlePostJob} className="btn-gradient"><BriefcaseIcon className="mr-2 h-4 w-4" />Post a Job</Button>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="candidates" className="space-y-6">
@@ -263,15 +251,24 @@ const CompanyDashboard = () => {
               subtitle="Track and manage job applicants"
               align="left"
             />
-            <div className="text-center py-12">
-              <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No candidates yet</h3>
-              <p className="text-gray-500 mb-6">Post a job to start receiving applications</p>
-              <Button onClick={handlePostJob} className="btn-gradient">
-                <BriefcaseIcon className="mr-2 h-4 w-4" />
-                Post a Job
-              </Button>
-            </div>
+            {applications.length ? (
+              <div className="space-y-3">
+                {applications.map((application) => (
+                  <Card key={application.id}><CardContent className="p-4">
+                    <p className="font-medium">{application.jobTitle}</p>
+                    <p className="text-sm text-gray-500">{application.company} · {application.resumeName} · {application.matchScore}% skill coverage · {application.status}</p>
+                    <p className="mt-2 text-sm text-gray-600">Human review required: skill coverage is a transparent keyword check, not a hiring decision.</p>
+                  </CardContent></Card>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">No demo candidates yet</h3>
+                <p className="text-gray-500 mb-6">Apply as the demo candidate, then return here as Demo HR.</p>
+                <Button onClick={() => navigate("/find-jobs")} className="btn-gradient">Preview candidate journey</Button>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="interviews" className="space-y-6">

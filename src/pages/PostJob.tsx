@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Layout from "@/components/layout/Layout";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
+import { demoStore, type DemoJob } from "@/lib/demo-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -95,6 +97,7 @@ const jobTemplates = [
 
 const PostJob = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState("edit");
@@ -177,8 +180,8 @@ const PostJob = () => {
       setIsGenerating(false);
       
       toast({
-        title: "AI Generation Complete",
-        description: "Job description has been generated. Feel free to edit it further."
+        title: "Template applied",
+        description: "A sample template filled the form. Edit it before posting; no AI service was called."
       });
       
       // Switch to preview tab
@@ -188,17 +191,45 @@ const PostJob = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      
+    if (!formData.title.trim() || !formData.location.trim() || !formData.description.trim()) {
       toast({
-        title: "Job Posted Successfully",
-        description: "Your job has been published and is now visible to candidates."
+        title: "Missing job details",
+        description: "Add a title, location and description before posting.",
+        variant: "destructive",
       });
-    }, 1500);
+      return;
+    }
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      const skills = formData.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+      const job: DemoJob = {
+        id: `company-${Date.now().toString(36)}`,
+        title: formData.title.trim(),
+        company: formData.company.trim() || "Demo Company",
+        location: formData.location.trim(),
+        salary: formData.salary.trim() || "Competitive",
+        salaryLpa: 10,
+        type: formData.jobType || "Full-time",
+        postedDaysAgo: 0,
+        deadline: formData.startDate ? `Start: ${formData.startDate}` : "Apply soon",
+        description: formData.description.trim(),
+        responsibilities: [formData.description.trim()],
+        requirements: formData.requirements.split("\n").map((item) => item.replace(/^•\s*/, "").trim()).filter(Boolean),
+        skills: skills.length ? skills : ["Communication"],
+        benefits: formData.benefits.split("\n").map((item) => item.replace(/^•\s*/, "").trim()).filter(Boolean),
+        isRemote: /remote/i.test(formData.location),
+        experience: formData.experience || "Any experience",
+        experienceYears: formData.experience === "entry" ? 0 : formData.experience === "senior" ? 5 : 2,
+        source: "company",
+      };
+      demoStore.addCompanyJob(job);
+      setIsSubmitting(false);
+      toast({
+        title: "Demo job posted",
+        description: "It now appears at the top of Find Jobs in this browser.",
+      });
+      navigate("/find-jobs");
+    }, 600);
   };
 
   return (

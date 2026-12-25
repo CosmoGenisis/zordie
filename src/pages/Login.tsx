@@ -12,12 +12,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import Layout from "@/components/layout/Layout";
-import { useAuth } from "@/context/AuthContext";
+import { DEMO_ACCOUNTS, useAuth } from "@/context/AuthContext";
 import { toast } from "@/components/ui/use-toast";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { signIn, getUserDashboardPath } = useAuth();
+  const { signIn } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,17 +51,32 @@ const Login = () => {
           description: "You have successfully logged in"
         });
         // Redirect to the appropriate dashboard based on user role
-        navigate(getUserDashboardPath());
+        navigate(data?.role === "hr" ? "/company-dashboard" : "/job-seeker-dashboard");
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Unexpected error",
-        description: error?.message || "Something went wrong. Please try again.",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
         variant: "destructive"
       });
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleDemoLogin = async (role: "hr" | "jobseeker") => {
+    const account = DEMO_ACCOUNTS.find((item) => item.role === role);
+    if (!account) return;
+    setEmail(account.email);
+    setPassword(account.password);
+    setIsLoading(true);
+    const { error } = await signIn(account.email, account.password);
+    setIsLoading(false);
+    if (error) {
+      toast({ title: "Demo login failed", description: error.message, variant: "destructive" });
+      return;
+    }
+    navigate(role === "hr" ? "/company-dashboard" : "/job-seeker-dashboard");
   };
 
   return (
@@ -112,9 +127,7 @@ const Login = () => {
                       Remember me
                     </label>
                   </div>
-                  <a href="#" className="text-sm text-zordie-600 hover:text-zordie-700">
-                    Forgot password?
-                  </a>
+                  <span className="text-sm text-gray-500">Demo accounts are listed below</span>
                 </div>
                 <Button 
                   type="submit"
@@ -124,6 +137,21 @@ const Login = () => {
                   {isLoading ? "Signing in..." : "Sign in"}
                 </Button>
               </form>
+              <div className="rounded-lg border border-dashed p-4 space-y-3">
+                <p className="text-sm text-gray-600">
+                  Portfolio demo accounts (data stays in this browser):
+                  <br />candidate@zordie.demo / demo1234
+                  <br />hr@zordie.demo / demo1234
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" variant="outline" disabled={isLoading} onClick={() => handleDemoLogin("jobseeker")}>
+                    Demo candidate
+                  </Button>
+                  <Button type="button" variant="outline" disabled={isLoading} onClick={() => handleDemoLogin("hr")}>
+                    Demo HR
+                  </Button>
+                </div>
+              </div>
             </CardContent>
             <CardFooter>
               <p className="text-sm text-gray-600 text-center w-full">

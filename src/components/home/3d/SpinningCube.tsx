@@ -10,7 +10,8 @@ const SpinningCube: React.FC<SpinningCubeProps> = ({ className }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
     
     // Scene setup
     const scene = new THREE.Scene();
@@ -91,8 +92,8 @@ const SpinningCube: React.FC<SpinningCubeProps> = ({ className }) => {
     
     // Clean up
     return () => {
-      if (containerRef.current && containerRef.current.contains(renderer.domElement)) {
-        containerRef.current.removeChild(renderer.domElement);
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
       }
       
       window.removeEventListener('resize', handleResize);

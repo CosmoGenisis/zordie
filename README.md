@@ -1,73 +1,50 @@
-# Welcome to your Lovable project
+# Zordie AI
 
-## Project info
+Zordie AI is an AI-assisted hiring platform concept designed to help job seekers and companies manage discovery, applications, screening and interviews in one product.
 
-**URL**: https://lovable.dev/projects/c391ad49-3b75-42ac-8818-261a4e19776a
+## Product areas
 
-## How can I edit this code?
+- Job discovery and job application workflows
+- Resume management
+- AI screening and AI interview experiences
+- Interview practice for job seekers
+- Job-seeker, company, user and enterprise dashboards
+- Company job posting and candidate workflows
+- Chatbot and support experiences
+- Profile verification, integrations, pricing, careers, blog and resource pages
 
-There are several ways of editing your application.
+## Tech stack
 
-**Use Lovable**
+- React and TypeScript
+- Vite
+- Tailwind CSS and shadcn/ui
+- Radix UI components
+- Supabase
+- React Router and TanStack Query
+- Recharts, Framer Motion and Three.js-related interface work
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/c391ad49-3b75-42ac-8818-261a4e19776a) and start prompting.
+## Local setup
 
-Changes made via Lovable will be committed automatically to this repo.
+Install dependencies:
 
-**Use your preferred IDE**
+```bash
+npm install
+```
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Create the required environment configuration for Supabase and any connected services. Never commit real credentials.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Run the development server:
 
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Build for production:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```bash
+npm run build
+```
 
-**Use GitHub Codespaces**
+## Project status
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/c391ad49-3b75-42ac-8818-261a4e19776a) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes it is!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Zordie AI is under active product development. A public demo link and screenshots will be added when the hosted version is ready to share.
